@@ -278,4 +278,44 @@ test(() => {
   assert_equals(option2.selected, true, "option2 should be selected");
   assert_equals(select.value, "2", "select value should be restored");
 }, "Complete form.reset() behavior");
+
+test(() => {
+    const form = document.createElement("form");
+    const select = document.createElement("select");
+    select.name = "multi-select";
+    select.setAttribute("multiple", "");
+    
+    const option1 = document.createElement("option");
+    option1.value = "option1";
+    option1.textContent = "Option 1";
+    option1.setAttribute("selected", "");
+    
+    const option2 = document.createElement("option");
+    option2.value = "option2";
+    option2.textContent = "Option 2";
+    
+    const option3 = document.createElement("option");
+    option3.value = "option3";
+    option3.textContent = "Option 3";
+    option3.setAttribute("selected", "");
+    
+    select.appendChild(option1);
+    select.appendChild(option2);
+    select.appendChild(option3);
+    form.appendChild(select);
+    
+    option1.selected = false;
+    option2.selected = true;
+    option3.selected = false;
+    
+    form.reset();
+    
+    assert_equals(option1.selected, true, "option1 should be selected after reset");
+    assert_equals(option2.selected, false, "option2 should not be selected after reset");
+    assert_equals(option3.selected, true, "option3 should be selected after reset");
+    
+    const selectedValues = [...select.selectedOptions].map(o => o.value);
+    assert_array_equals(selectedValues, ["option1", "option3"], 
+        "selected options after reset should be option1 and option3");
+}, "Multiple select reset behavior");
 </script>

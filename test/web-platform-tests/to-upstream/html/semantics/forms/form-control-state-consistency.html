@@ -1,0 +1,439 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Form control state consistency</title>
+<link rel="help" href="https://html.spec.whatwg.org/multipage/input.html">
+<link rel="help" href="https://html.spec.whatwg.org/multipage/form-elements.html">
+<script src="/resources/testharness.js"></script>
+<script src="/resources/testharnessreport.js"></script>
+<script>
+"use strict";
+
+test(() => {
+  const input = document.createElement("input");
+
+  assert_equals(input.value, "", "value should be empty string");
+  assert_equals(input.defaultValue, "", "defaultValue should be empty string");
+  
+  input.defaultValue = "abc";
+  
+  assert_equals(input.value, "abc", "value should change with defaultValue when not dirty");
+  assert_equals(input.defaultValue, "abc", "defaultValue should be set correctly");
+  assert_equals(input.getAttribute("value"), "abc", "value attribute should be set");
+  
+  input.value = "def";
+  // Now dirty
+  
+  assert_equals(input.value, "def", "value should be updated");
+  assert_equals(input.defaultValue, "abc", "defaultValue should not change");
+  assert_equals(input.getAttribute("value"), "abc", "value attribute should not change");
+  
+  input.defaultValue = "ghi";
+  
+  assert_equals(input.value, "def", "value should not change with defaultValue when dirty");
+  assert_equals(input.defaultValue, "ghi", "defaultValue should be updated");
+  assert_equals(input.getAttribute("value"), "ghi", "value attribute should be updated");
+}, "Input value/defaultValue consistency");
+
+test(() => {
+  const form = document.createElement("form");
+  const input = document.createElement("input");
+  input.name = "test";
+  input.defaultValue = "default";
+  form.appendChild(input);
+  
+  // Modify value
+  input.value = "modified";
+  
+  form.reset();
+  
+  assert_equals(input.value, "default", "value should be restored after reset");
+  assert_equals(input.defaultValue, "default", "defaultValue should remain same");
+}, "Input form.reset() behavior");
+
+test(() => {
+  const input = document.createElement("input");
+  input.type = "checkbox";
+  
+  assert_equals(input.checked, false, "initial checked should be false");
+  assert_equals(input.defaultChecked, false, "initial defaultChecked should be false");
+  
+  input.defaultChecked = true;
+  
+  assert_equals(input.checked, true, "checked should change with defaultChecked when not dirty");
+  assert_equals(input.hasAttribute("checked"), true, "checked attribute should be set");
+  
+  input.checked = false;
+  // Now dirty
+  
+  assert_equals(input.checked, false, "checked should be updated");
+  assert_equals(input.defaultChecked, true, "defaultChecked should remain");
+  
+  input.defaultChecked = false;
+  
+  assert_equals(input.checked, false, "checked should not change when dirty");
+  assert_equals(input.hasAttribute("checked"), false, "checked attribute should be removed");
+}, "Input checked/defaultChecked consistency");
+
+test(() => {
+  const form = document.createElement("form");
+  const input = document.createElement("input");
+  input.type = "checkbox";
+  input.name = "test";
+  input.defaultChecked = true;
+  form.appendChild(input);
+  
+  input.checked = false;
+  
+  form.reset();
+  
+  assert_equals(input.checked, true, "checked should be restored after reset");
+}, "Checkbox form.reset() behavior");
+
+test(() => {
+  const select = document.createElement("select");
+  const option1 = document.createElement("option");
+  const option2 = document.createElement("option");
+  
+  option1.textContent = "Option 1";
+  option1.value = "1";
+  option2.textContent = "Option 2";
+  option2.value = "2";
+  option2.defaultSelected = true;
+  
+  select.appendChild(option1);
+  select.appendChild(option2);
+  
+  assert_equals(select.value, "2", "select value should be default selected");
+  assert_equals(option2.selected, true, "option2 should be selected");
+  
+  option1.selected = true;
+  
+  assert_equals(select.value, "1", "select value should change");
+  assert_equals(option1.selected, true, "option1 should be selected");
+  assert_equals(option2.selected, false, "option2 should not be selected");
+  assert_equals(option2.defaultSelected, true, "option2 defaultSelected should remain");
+}, "Select option selected consistency");
+
+test(() => {
+  const form = document.createElement("form");
+  const select = document.createElement("select");
+  select.name = "test";
+  const option1 = document.createElement("option");
+  const option2 = document.createElement("option");
+  
+  option1.textContent = "Option 1";
+  option1.value = "1";
+  option2.textContent = "Option 2";
+  option2.value = "2";
+  option2.setAttribute("selected", "");
+  
+  select.appendChild(option1);
+  select.appendChild(option2);
+  form.appendChild(select);
+  
+  option1.selected = true;
+  
+  form.reset();
+  
+  assert_equals(option2.selected, true, "option2 should be selected after reset");
+  assert_equals(select.value, "2", "select value should be 2 after reset");
+}, "Select form.reset() behavior");
+
+test(() => {
+  const textarea = document.createElement("textarea");
+  
+  assert_equals(textarea.value, "", "value should be empty");
+  assert_equals(textarea.defaultValue, "", "defaultValue should be empty");
+  
+  textarea.defaultValue = "hello";
+  
+  assert_equals(textarea.value, "hello", "value should change with defaultValue");
+  assert_equals(textarea.textContent, "hello", "text content should be updated");
+  
+  textarea.value = "world";
+  // Now dirty
+  
+  assert_equals(textarea.value, "world", "value should be updated");
+  assert_equals(textarea.defaultValue, "hello", "defaultValue should not change");
+  assert_equals(textarea.textContent, "hello", "text content should remain");
+  
+  textarea.defaultValue = "foo";
+  
+  assert_equals(textarea.value, "world", "value should not change when dirty");
+  assert_equals(textarea.defaultValue, "foo", "defaultValue should be updated");
+  assert_equals(textarea.textContent, "foo", "text content should be updated");
+}, "Textarea value/defaultValue consistency");
+
+test(() => {
+  const form = document.createElement("form");
+  const textarea = document.createElement("textarea");
+  textarea.name = "test";
+  textarea.textContent = "default text";
+  form.appendChild(textarea);
+  
+  textarea.value = "modified text";
+  
+  form.reset();
+  
+  assert_equals(textarea.value, "default text", "value should be restored after reset");
+}, "Textarea form.reset() behavior");
+
+test(() => {
+  const input = document.createElement("input");
+  
+  assert_equals(input.disabled, false, "initial disabled should be false");
+  assert_equals(input.hasAttribute("disabled"), false, "no disabled attribute initially");
+  
+  input.disabled = true;
+  
+  assert_equals(input.disabled, true, "disabled property should be true");
+  assert_equals(input.hasAttribute("disabled"), true, "disabled attribute should be present");
+  
+  input.disabled = false;
+  
+  assert_equals(input.disabled, false, "disabled property should be false");
+  assert_equals(input.hasAttribute("disabled"), false, "disabled attribute should be removed");
+}, "Input disabled attribute reflection");
+
+test(() => {
+  const button = document.createElement("button");
+  
+  assert_equals(button.disabled, false, "initial disabled should be false");
+  
+  button.disabled = true;
+  
+  assert_equals(button.disabled, true, "disabled property should be true");
+  assert_equals(button.hasAttribute("disabled"), true, "disabled attribute should be present");
+}, "Button disabled attribute reflection");
+
+test(() => {
+  const textarea = document.createElement("textarea");
+  
+  assert_equals(textarea.disabled, false, "initial disabled should be false");
+  
+  textarea.disabled = true;
+  
+  assert_equals(textarea.disabled, true, "disabled property should be true");
+  assert_equals(textarea.hasAttribute("disabled"), true, "disabled attribute should be present");
+}, "Textarea disabled attribute reflection");
+
+test(() => {
+  const select = document.createElement("select");
+  const option = document.createElement("option");
+  
+  option.textContent = "Test";
+  select.appendChild(option);
+  
+  assert_equals(option.disabled, false, "initial disabled should be false");
+  
+  option.disabled = true;
+  
+  assert_equals(option.disabled, true, "disabled property should be true");
+  assert_equals(option.hasAttribute("disabled"), true, "disabled attribute should be present");
+}, "Option disabled attribute reflection");
+
+test(() => {
+  const form = document.createElement("form");
+  const input1 = document.createElement("input");
+  const input2 = document.createElement("input");
+  const textarea = document.createElement("textarea");
+  const select = document.createElement("select");
+  const option1 = document.createElement("option");
+  const option2 = document.createElement("option");
+  
+  input1.name = "input1";
+  input1.defaultValue = "input1 default";
+  input2.name = "input2";
+  input2.type = "checkbox";
+  input2.defaultChecked = true;
+  textarea.name = "textarea";
+  textarea.textContent = "textarea default";
+  select.name = "select";
+  option1.textContent = "Option 1";
+  option1.value = "1";
+  option2.textContent = "Option 2";
+  option2.value = "2";
+  option2.setAttribute("selected", "");
+  
+  select.appendChild(option1);
+  select.appendChild(option2);
+  
+  form.appendChild(input1);
+  form.appendChild(input2);
+  form.appendChild(textarea);
+  form.appendChild(select);
+  
+  // Modify all
+  input1.value = "input1 modified";
+  input2.checked = false;
+  textarea.value = "textarea modified";
+  option1.selected = true;
+  
+  // Reset
+  form.reset();
+  
+  assert_equals(input1.value, "input1 default", "input1 should be restored");
+  assert_equals(input2.checked, true, "input2 should be restored");
+  assert_equals(textarea.value, "textarea default", "textarea should be restored");
+  assert_equals(option2.selected, true, "option2 should be selected");
+  assert_equals(select.value, "2", "select value should be restored");
+}, "Complete form.reset() behavior");
+
+test(() => {
+    const form = document.createElement("form");
+    const select = document.createElement("select");
+    select.name = "multi-select";
+    select.setAttribute("multiple", "");
+    
+    const option1 = document.createElement("option");
+    option1.value = "option1";
+    option1.textContent = "Option 1";
+    option1.setAttribute("selected", "");
+    
+    const option2 = document.createElement("option");
+    option2.value = "option2";
+    option2.textContent = "Option 2";
+    
+    const option3 = document.createElement("option");
+    option3.value = "option3";
+    option3.textContent = "Option 3";
+    option3.setAttribute("selected", "");
+    
+    select.appendChild(option1);
+    select.appendChild(option2);
+    select.appendChild(option3);
+    form.appendChild(select);
+    
+    option1.selected = false;
+    option2.selected = true;
+    option3.selected = false;
+    
+    form.reset();
+    
+    assert_equals(option1.selected, true, "option1 should be selected after reset");
+    assert_equals(option2.selected, false, "option2 should not be selected after reset");
+    assert_equals(option3.selected, true, "option3 should be selected after reset");
+    
+    const selectedValues = [...select.selectedOptions].map(o => o.value);
+    assert_array_equals(selectedValues, ["option1", "option3"], 
+        "selected options after reset should be option1 and option3");
+}, "Multiple select reset behavior");
+
+test(() => {
+    const form = document.createElement("form");
+    const select = document.createElement("select");
+    select.name = "test-disabled-select";
+    
+    const optX = document.createElement("option");
+    optX.value = "X";
+    optX.textContent = "Enabled and Default Selected";
+    optX.setAttribute("selected", "");
+    
+    const optY = document.createElement("option");
+    optY.value = "Y";
+    optY.textContent = "Disabled Option";
+    optY.setAttribute("disabled", "");
+    
+    select.appendChild(optX);
+    select.appendChild(optY);
+    form.appendChild(select);
+    
+    optX.disabled = true;
+    optY.disabled = false;
+    optY.selected = true;
+    
+    form.reset();
+    
+    assert_equals(optX.selected, true, "optX should be selected after reset");
+    assert_equals(optY.selected, false, "optY should not be selected after reset");
+    assert_equals(select.value, "X", "select.value should be 'X' after reset");
+    
+    const selectedOptions = [...select.selectedOptions];
+    assert_equals(selectedOptions.length, 1, "should have 1 selected option");
+    assert_equals(selectedOptions[0].value, "X", "selected option should be X");
+}, "Disabled option and selected interaction after reset");
+
+test(() => {
+    const form = document.createElement("form");
+    form.name = "full-serialization-test";
+    
+    const inputF1 = document.createElement("input");
+    inputF1.name = "input1";
+    inputF1.defaultValue = "input1-original";
+    
+    const inputF2 = document.createElement("input");
+    inputF2.type = "checkbox";
+    inputF2.name = "check1";
+    inputF2.defaultChecked = true;
+    
+    const textareaF1 = document.createElement("textarea");
+    textareaF1.name = "textarea1";
+    textareaF1.textContent = "textarea-original";
+    
+    const selectF1 = document.createElement("select");
+    selectF1.name = "select1";
+    
+    const optF1 = document.createElement("option");
+    optF1.value = "f1";
+    optF1.textContent = "Option F1";
+    optF1.setAttribute("selected", "");
+    
+    const optF2 = document.createElement("option");
+    optF2.value = "f2";
+    optF2.textContent = "Option F2";
+    optF2.setAttribute("disabled", "");
+    
+    selectF1.appendChild(optF1);
+    selectF1.appendChild(optF2);
+    form.appendChild(inputF1);
+    form.appendChild(inputF2);
+    form.appendChild(textareaF1);
+    form.appendChild(selectF1);
+    
+    // Helper function to collect form state
+    const collectFormState = (form) => {
+      const result = {};
+      for (const element of form.elements) {
+        if (!element.name) continue;
+        if (element.type === "checkbox" || element.type === "radio") {
+          result[element.name] = element.checked;
+        } else if (element.tagName === "SELECT" && element.hasAttribute("multiple")) {
+          result[element.name] = [...element.selectedOptions].map(o => o.value);
+        } else {
+          result[element.name] = element.value;
+        }
+      }
+      return result;
+    };
+    
+    // Verify initial state
+    const initialState = collectFormState(form);
+    assert_equals(initialState.input1, "input1-original", "initial input1 value");
+    assert_equals(initialState.check1, true, "initial check1 checked");
+    assert_equals(initialState.textarea1, "textarea-original", "initial textarea1 value");
+    assert_equals(initialState.select1, "f1", "initial select1 value");
+    
+    // Modify everything
+    inputF1.value = "input1-modified";
+    inputF2.checked = false;
+    textareaF1.value = "textarea-modified";
+    optF2.selected = true;
+    
+    // Verify modified state
+    const modifiedState = collectFormState(form);
+    assert_equals(modifiedState.input1, "input1-modified", "modified input1 value");
+    assert_equals(modifiedState.check1, false, "modified check1 checked");
+    assert_equals(modifiedState.textarea1, "textarea-modified", "modified textarea1 value");
+    assert_equals(modifiedState.select1, "f2", "modified select1 value");
+    
+    // Reset
+    form.reset();
+    
+    // Verify reset state
+    const resetState = collectFormState(form);
+    assert_equals(resetState.input1, "input1-original", "reset input1 value");
+    assert_equals(resetState.check1, true, "reset check1 checked");
+    assert_equals(resetState.textarea1, "textarea-original", "reset textarea1 value");
+    assert_equals(resetState.select1, "f1", "reset select1 value");
+}, "Full form serialization and reset behavior");
+</script>

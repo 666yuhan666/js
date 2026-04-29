@@ -318,4 +318,122 @@ test(() => {
     assert_array_equals(selectedValues, ["option1", "option3"], 
         "selected options after reset should be option1 and option3");
 }, "Multiple select reset behavior");
+
+test(() => {
+    const form = document.createElement("form");
+    const select = document.createElement("select");
+    select.name = "test-disabled-select";
+    
+    const optX = document.createElement("option");
+    optX.value = "X";
+    optX.textContent = "Enabled and Default Selected";
+    optX.setAttribute("selected", "");
+    
+    const optY = document.createElement("option");
+    optY.value = "Y";
+    optY.textContent = "Disabled Option";
+    optY.setAttribute("disabled", "");
+    
+    select.appendChild(optX);
+    select.appendChild(optY);
+    form.appendChild(select);
+    
+    optX.disabled = true;
+    optY.disabled = false;
+    optY.selected = true;
+    
+    form.reset();
+    
+    assert_equals(optX.selected, true, "optX should be selected after reset");
+    assert_equals(optY.selected, false, "optY should not be selected after reset");
+    assert_equals(select.value, "X", "select.value should be 'X' after reset");
+    
+    const selectedOptions = [...select.selectedOptions];
+    assert_equals(selectedOptions.length, 1, "should have 1 selected option");
+    assert_equals(selectedOptions[0].value, "X", "selected option should be X");
+}, "Disabled option and selected interaction after reset");
+
+test(() => {
+    const form = document.createElement("form");
+    form.name = "full-serialization-test";
+    
+    const inputF1 = document.createElement("input");
+    inputF1.name = "input1";
+    inputF1.defaultValue = "input1-original";
+    
+    const inputF2 = document.createElement("input");
+    inputF2.type = "checkbox";
+    inputF2.name = "check1";
+    inputF2.defaultChecked = true;
+    
+    const textareaF1 = document.createElement("textarea");
+    textareaF1.name = "textarea1";
+    textareaF1.textContent = "textarea-original";
+    
+    const selectF1 = document.createElement("select");
+    selectF1.name = "select1";
+    
+    const optF1 = document.createElement("option");
+    optF1.value = "f1";
+    optF1.textContent = "Option F1";
+    optF1.setAttribute("selected", "");
+    
+    const optF2 = document.createElement("option");
+    optF2.value = "f2";
+    optF2.textContent = "Option F2";
+    optF2.setAttribute("disabled", "");
+    
+    selectF1.appendChild(optF1);
+    selectF1.appendChild(optF2);
+    form.appendChild(inputF1);
+    form.appendChild(inputF2);
+    form.appendChild(textareaF1);
+    form.appendChild(selectF1);
+    
+    // Helper function to collect form state
+    const collectFormState = (form) => {
+      const result = {};
+      for (const element of form.elements) {
+        if (!element.name) continue;
+        if (element.type === "checkbox" || element.type === "radio") {
+          result[element.name] = element.checked;
+        } else if (element.tagName === "SELECT" && element.hasAttribute("multiple")) {
+          result[element.name] = [...element.selectedOptions].map(o => o.value);
+        } else {
+          result[element.name] = element.value;
+        }
+      }
+      return result;
+    };
+    
+    // Verify initial state
+    const initialState = collectFormState(form);
+    assert_equals(initialState.input1, "input1-original", "initial input1 value");
+    assert_equals(initialState.check1, true, "initial check1 checked");
+    assert_equals(initialState.textarea1, "textarea-original", "initial textarea1 value");
+    assert_equals(initialState.select1, "f1", "initial select1 value");
+    
+    // Modify everything
+    inputF1.value = "input1-modified";
+    inputF2.checked = false;
+    textareaF1.value = "textarea-modified";
+    optF2.selected = true;
+    
+    // Verify modified state
+    const modifiedState = collectFormState(form);
+    assert_equals(modifiedState.input1, "input1-modified", "modified input1 value");
+    assert_equals(modifiedState.check1, false, "modified check1 checked");
+    assert_equals(modifiedState.textarea1, "textarea-modified", "modified textarea1 value");
+    assert_equals(modifiedState.select1, "f2", "modified select1 value");
+    
+    // Reset
+    form.reset();
+    
+    // Verify reset state
+    const resetState = collectFormState(form);
+    assert_equals(resetState.input1, "input1-original", "reset input1 value");
+    assert_equals(resetState.check1, true, "reset check1 checked");
+    assert_equals(resetState.textarea1, "textarea-original", "reset textarea1 value");
+    assert_equals(resetState.select1, "f1", "reset select1 value");
+}, "Full form serialization and reset behavior");
 </script>
